@@ -6,6 +6,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+## [1.1.0] - 2026-07-15
+
 ### Added
 
 - Dependency-free ranked `recall` with JSON output, history isolation, and sensitive snippet suppression.
@@ -29,5 +31,6 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 - Public-safe Agent installation prompt and bilingual onboarding.
 - Windows, Linux, and macOS GitHub Actions quality gate.
 
-[Unreleased]: https://github.com/qiontoo/memory-harbor/compare/v1.0.0...HEAD
+[Unreleased]: https://github.com/qiontoo/memory-harbor/compare/v1.1.0...HEAD
+[1.1.0]: https://github.com/qiontoo/memory-harbor/compare/v1.0.0...v1.1.0
 [1.0.0]: https://github.com/qiontoo/memory-harbor/releases/tag/v1.0.0
