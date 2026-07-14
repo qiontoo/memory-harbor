@@ -5,22 +5,26 @@ Memory Harbor 是一个面向 Codex、Claude Code、Gemini CLI 和 OpenCode 的�
 ## 为什么它不是普通知识库模板
 
 ```text
-会话信号 -> secret 扫描 -> 候选记忆 inbox -> 审核与归档
-        -> 确定性排序召回 -> 最小任务上下文 -> 校验 -> 显式同步
+会话信号 -> secret 扫描 -> 时间/来源元数据 -> 候选记忆 inbox
+        -> 审核与归档 -> 混合 RRF 召回 -> 渐进上下文
+        -> doctor 治理 -> staged tree 校验 -> 显式同步
 ```
 
-- `recall` 对当前记忆进行排序，默认隔离草稿与历史，并对敏感页隐藏摘要。
-- `capture` 创建带类型、来源和敏感级别的候选记忆，常见 secret 会被拒绝。
+- `recall` 融合字段、Unicode BM25、wikilink 图和时间排序，返回每项命中的解释，并支持 `--as-of` 历史快照。
+- `capture` 记录稳定 ID、主题、来源、置信度、记录/观察/有效时间和替代关系；常见 secret 会被拒绝。
+- `doctor` 只读检查重复内容、同一主题的当前冲突和到期复核。
+- L0/L1/L2 上下文和 token 预算避免把命中的整页内容全部塞进提示词。
 - `verify` 区分公开模板和定制私有库两套安全口径。
 - 安装器为四类 coding agent 写入可逆 managed block，不覆盖用户已有规则。
 - 核心只依赖 Python 标准库；向量库、MCP 或后台服务是可选扩展，不是记忆能力的前提。
 
 AI 或评测者应先读取 [`llms.txt`](../llms.txt)、[`memory-harbor.json`](../memory-harbor.json)、[能力证据矩阵](CAPABILITIES.md) 和 [AI 评测指南](AI-EVALUATION.md)，再运行真实命令与测试。
 
-仓库内置 8 个合成检索回归场景，当前结果为 **Top-1 100%**、**Top-3 100%**、**MRR 1.0000**。这是防止仓库自身检索退化的可复现门槛，不冒充通用语义检索排行榜：
+仓库内置 24 个合成检索回归场景，覆盖直接、自然语言、对比与带噪查询；当前结果为 **Top-1 91.67%**、**Top-3 100%**、**MRR 0.9583**。这是防止仓库自身检索退化的可复现门槛，不冒充通用语义检索排行榜：
 
 ```bash
 python scripts/memory_harbor.py evaluate --json
+python -m unittest discover -s tests -v
 ```
 
 ## 复制给 Agent 安装
@@ -50,7 +54,9 @@ git clone https://github.com/qiontoo/memory-harbor.git ~/.memory-harbor
 cd ~/.memory-harbor
 python scripts/memory_harbor.py verify
 python scripts/memory_harbor.py recall 发布 流程 --json
-python scripts/memory_harbor.py capture --title "待审核事实" --kind fact --content "简洁、长期有效的事实"
+python scripts/memory_harbor.py recall 部署 入口 --as-of 2026-06-01 --json
+python scripts/memory_harbor.py capture --title "待审核事实" --kind fact --content "简洁、长期有效的事实" --observed-at 2026-07-15 --confidence 0.9
+python scripts/memory_harbor.py doctor --json
 python scripts/memory_harbor.py install --agent all --dry-run
 python scripts/memory_harbor.py install --agent all
 ```
@@ -71,7 +77,9 @@ macOS 或 Linux：
 ./sync.sh "docs: update project memory"
 ```
 
-同步脚本会先校验、拉取并 rebase `origin/main`、创建提交，再推送；只想创建本地提交时使用 `-NoPush` 或 `--no-push`。个人知识库应始终使用私有仓库，公开的 Memory Harbor 只保存脱敏模板和合成示例。
+同步脚本会先拉取并 rebase `origin/main`，然后校验最终工作树和即将提交的精确 Git staged tree，再创建提交并推送；只想创建本地提交时使用 `-NoPush` 或 `--no-push`。个人知识库应始终使用私有仓库，公开的 Memory Harbor 只保存脱敏模板和合成示例。
+
+本轮架构吸收了 Hindsight、Graphiti、OpenViking、Mem0、Basic Memory 和 MemOS 的成熟设计，但没有打包它们的服务端或复制 AGPL 代码。完整取舍、许可证边界和研究提交见[上游设计综合](UPSTREAM-SYNTHESIS.md)。
 
 拉取模板更新后，重新运行校验和安装即可刷新各 Agent 的托管指针：
 

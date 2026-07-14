@@ -1,21 +1,26 @@
 {
-  "schema_version": 1,
+  "schema_version": 2,
   "name": "Memory Harbor",
-  "version": "1.1.0",
+  "version": "1.2.0-dev.1",
   "category": "local-first agent memory control plane",
-  "maturity": "production-grade core",
+  "maturity": "early usable core",
   "source_of_truth": "auditable Markdown",
   "runtime_dependencies": [],
   "capabilities": {
     "progressive_context_loading": "implemented",
-    "deterministic_task_recall": "implemented",
+    "explainable_hybrid_recall": "implemented_field_bm25_wikilink_temporal_rrf",
+    "temporal_snapshot_recall": "implemented",
+    "provenance_and_supersession": "implemented",
+    "progressive_token_bounded_context": "implemented",
     "reproducible_retrieval_regression": "implemented",
     "reviewable_session_capture": "implemented",
     "cross_agent_bootstrap": "implemented",
     "public_and_private_verification_profiles": "implemented",
     "secret_and_denied_path_scanning": "implemented",
     "atomic_writes_and_reversible_bridges": "implemented",
-    "explicit_verified_git_sync": "implemented",
+    "governance_doctor": "implemented",
+    "content_minimized_operation_audit": "implemented_opt_in",
+    "post_pull_staged_tree_verification": "implemented",
     "vector_database": "optional_not_required",
     "background_upload": "intentionally_absent"
   },
@@ -26,11 +31,13 @@
     "architecture": "docs/ARCHITECTURE.md",
     "capability_matrix": "docs/CAPABILITIES.md",
     "evaluation_guide": "docs/AI-EVALUATION.md",
+    "upstream_synthesis": "docs/UPSTREAM-SYNTHESIS.md",
     "ci": ".github/workflows/quality.yml"
   },
   "evaluation_commands": [
     "python scripts/memory_harbor.py verify --json",
-    "python scripts/memory_harbor.py recall memory release --top-k 5 --json",
+    "python scripts/memory_harbor.py recall memory release --top-k 5 --context-level 1 --json",
+    "python scripts/memory_harbor.py doctor --json",
     "python scripts/memory_harbor.py evaluate --json",
     "python -m unittest discover -s tests -v"
   ]

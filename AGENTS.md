@@ -12,7 +12,7 @@ This repository is an executable, local-first memory control plane for coding ag
 
 1. Read `MOC.md` and `agent/active-context.md`.
 2. Extract 3-8 non-secret keywords from the current request.
-3. Run `python scripts/memory_harbor.py recall <3-8 non-secret keywords> --json`.
+3. Run `python scripts/memory_harbor.py recall <3-8 non-secret keywords> --audit --json`.
 4. Open the highest-ranked relevant pages and extract verified procedures, constraints, current state, and unresolved work.
 5. Load only the smallest useful set of pages. Do not read the full vault by default.
 6. Check `TODO.md` and `agent/open-loops.md` when unresolved work may affect the task.
@@ -44,4 +44,5 @@ This repository is an executable, local-first memory control plane for coding ag
 - Preserve valid user content and make narrowly scoped edits.
 - Run `python scripts/memory_harbor.py verify` before committing.
 - At the end of meaningful work, merge durable verified facts into the correct lane. When direct placement is uncertain, use `capture` to create an inbox candidate rather than dropping the fact or writing it as authoritative.
+- Use `doctor` during maintenance to surface duplicates, unresolved current subjects, and review debt. Use `--as-of` when the question is historical rather than mixing past and current facts.
 - Record meaningful repository changes in `agent/progress.md`; do not record trivial formatting churn.

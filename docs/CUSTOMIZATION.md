@@ -36,6 +36,7 @@ Use `recall` before substantive work instead of loading the whole vault:
 
 ```bash
 python scripts/memory_harbor.py recall project deployment failure --top-k 5 --json
+python scripts/memory_harbor.py doctor --json
 ```
 
 ## Frontmatter
@@ -50,15 +51,24 @@ status: active
 updated: 2026-07-14
 tags:
   - runbook
+memory_id: mem-release-runbook
+subject: release-process
+source: "verified maintainer review"
+confidence: 1.0
+recorded_at: 2026-07-14T10:00:00Z
+observed_at: 2026-07-14T09:30:00Z
+valid_from: 2026-07-14T09:30:00Z
 ---
 ```
 
 Allowed types are `index`, `protocol`, `ledger`, `receipt`, `task`, `person`, `project`, and `note`. Allowed statuses are `active`, `draft`, `paused`, `done`, and `stale`. Use lowercase kebab-case scopes.
+
+Temporal/provenance fields are optional for broad ledger pages and recommended for atomic facts that may change. `recorded_at` is when the vault learned the fact; `observed_at` is when the source observed it; `valid_from`/`valid_to` bound when it is true. A replacement memory names old IDs in `supersedes` instead of erasing history. `subject` lets `doctor` detect multiple current facts competing for the same authority.
 
 ## Keep memory useful
 
 - Prefer a short current fact plus a link to a detailed page.
 - Preserve the rationale for decisions, including superseded decisions.
 - Record verified failure modes with a prevention rule.
-- Remove obsolete facts from active context instead of appending corrections forever.
+- Remove obsolete facts from active context; preserve atomic historical facts with `valid_to` and `supersedes` instead of appending ambiguous corrections forever.
 - Store evidence dates and live verification commands for facts that change frequently.

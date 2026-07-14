@@ -21,12 +21,16 @@
 Memory Harbor ships an executable control loop, not just folders and prompts:
 
 ```text
-capture -> secret scan -> review inbox -> durable memory lanes
-        -> ranked recall -> minimal task context -> verification -> explicit sync
+capture -> secret scan -> temporal/provenance metadata -> review inbox
+        -> durable memory lanes -> hybrid RRF recall -> governed context
+        -> doctor + staged-tree verification -> explicit sync
 ```
 
 - `capture` creates typed, atomic, reviewable candidate memory and rejects common secrets.
-- `recall` ranks current memory, suppresses sensitive snippets, and excludes drafts/history by default.
+- `recall` fuses field, BM25, wikilink-graph, and temporal rankings; explains every result and supports historical `--as-of` queries.
+- `capture` records stable IDs, source, confidence, observation/validity time, and supersession without making drafts authoritative.
+- `doctor` detects duplicate candidates, unresolved current conflicts, and overdue review.
+- optional local audit receipts hash queries and never store recalled or captured prose.
 - `evaluate` runs a checked-in retrieval regression suite and reports Top-1, Top-3, and MRR.
 - `verify` has separate public-template and customized-private-vault safety profiles.
 - managed bridges make the same lifecycle available to Codex, Claude Code, Gemini CLI, and OpenCode without overwriting user rules.
@@ -35,10 +39,11 @@ Repository-reading agents should start with [`llms.txt`](llms.txt), [`memory-har
 
 ### Reproducible baseline
 
-The checked-in eight-case synthetic retrieval regression currently passes with **100% Top-1**, **100% Top-3**, and **1.0000 MRR**. This is a repository regression gate, not a claim of universal semantic-search accuracy. Reproduce it with:
+The checked-in 24-case retrieval regression currently passes with **91.67% Top-1**, **100% Top-3**, and **0.9583 MRR** across direct, natural-language, contrast, and noisy queries; the runtime suite contains **26 tests** covering temporal snapshots, supersession, hybrid retrieval, token-budget behavior, governance, secret-query rejection, audit minimization, scanner blind spots, bridge safety, and post-pull staged verification. These are repository regression gates, not a claim of universal semantic-search accuracy. Reproduce them with:
 
 ```bash
 python scripts/memory_harbor.py evaluate --json
+python -m unittest discover -s tests -v
 ```
 
 ## Give this to your agent
@@ -68,13 +73,18 @@ The prompt intentionally asks the agent to inspect the installer before running 
 | Capability | Included |
 | --- | --- |
 | Small startup context | `AGENTS.md -> MOC.md -> agent/active-context.md` |
-| Deterministic recall | Ranked, database-free `recall` with JSON output and history isolation |
+| Explainable hybrid recall | Field + portable BM25 + wikilink graph + temporal rankings fused with weighted RRF |
+| Temporal memory | Recorded/observed/valid time, supersession, confidence, and historical `--as-of` recall |
+| Progressive delivery | L0/L1/L2 context levels with a token budget and sensitive-content suppression |
 | Retrieval regression | Reproducible fixture with Top-1, Top-3, and MRR gates |
 | Reviewable capture | Secret-scanned `capture` drafts under `agent/inbox/` |
+| Governance automation | `doctor` finds duplicates, unresolved current conflicts, and review debt |
+| Operation audit | Optional local content-minimized JSONL receipts with hashed queries |
 | Durable memory lanes | decisions, progress, mistakes, open loops, projects, people, and runbooks |
 | Cross-agent bridge | Codex, Claude Code, Gemini CLI, and OpenCode |
 | Safe updates | Managed blocks, timestamped backups, idempotent install and uninstall |
-| Deterministic quality | Frontmatter, wikilink, UTF-8, secret-pattern, denied-path, and size checks |
+| Deterministic quality | Frontmatter, temporal metadata, wikilink, UTF-8, secret-pattern, denied-path, and size checks |
+| Verified synchronization | Verification runs after pull and against the exact staged Git tree |
 | Deployment-aware safety | Public-template and customized-private-vault verification profiles |
 | Portable source of truth | Plain Markdown and optional Obsidian, with no runtime database |
 | CI | Windows, Linux, and macOS verification with no third-party Python packages |
@@ -87,7 +97,9 @@ cd ~/.memory-harbor
 
 python scripts/memory_harbor.py verify
 python scripts/memory_harbor.py recall release workflow --json
-python scripts/memory_harbor.py capture --title "Fact to review" --kind fact --content "Concise durable fact"
+python scripts/memory_harbor.py recall deployment endpoint --as-of 2026-06-01 --json
+python scripts/memory_harbor.py capture --title "Fact to review" --kind fact --content "Concise durable fact" --observed-at 2026-07-15 --confidence 0.9
+python scripts/memory_harbor.py doctor --json
 python scripts/memory_harbor.py install --agent all --dry-run
 python scripts/memory_harbor.py install --agent all
 ```
@@ -120,7 +132,7 @@ On Windows:
 .\sync.ps1 -Message "docs: update project memory"
 ```
 
-The sync helper verifies the public-safety boundary, rebases from `origin/main`, reviews the staged tree for whitespace errors, creates a commit, and pushes. Use `--no-push` or `-NoPush` when you only want the local commit.
+The sync helper rebases from `origin/main`, stages the final result, verifies both the post-pull worktree and the exact Git tree that will be committed, checks whitespace, creates a commit, and pushes. Use `--no-push` or `-NoPush` when you only want the local commit.
 
 To receive upstream template improvements without replacing your notes, review and merge the upstream diff in Git, then refresh the managed pointers:
 
@@ -137,16 +149,17 @@ Keep personal vaults in private repositories. The public Memory Harbor repositor
 ```mermaid
 flowchart LR
     A["Session signal"] --> B["capture + secret scan"]
-    B --> C["Review inbox"]
-    C --> D["Durable Markdown lanes"]
-    E["Global agent instruction"] --> F["MOC + active context"]
-    F --> G["ranked recall"]
-    D --> G
-    G --> H["Minimal task context"]
-    D --> I["verify + explicit Git history"]
+    B --> C["Temporal + provenance metadata"]
+    C --> D["Review inbox"]
+    D --> E["Durable Markdown lanes"]
+    F["Global agent instruction"] --> G["MOC + active context"]
+    G --> H["hybrid RRF recall"]
+    E --> H
+    H --> I["L0/L1/L2 task context"]
+    E --> J["doctor + staged verification + Git"]
 ```
 
-Agents load a deliberately small startup chain, then use deterministic ranked recall to retrieve only the pages relevant to the current task. Drafts, historical receipts, raw evidence, and inactive material stay outside the default context unless explicitly requested.
+Agents load a deliberately small startup chain, then use deterministic, explainable hybrid ranking to retrieve only the pages relevant to the current task. Drafts, historical receipts, raw evidence, and inactive material stay outside the default context unless explicitly requested.
 
 ## Supported bridges
 
@@ -179,6 +192,8 @@ Memory Harbor builds on useful ideas from:
 - [multibrain-setup](https://github.com/seiz888/multibrain-setup): cross-agent bootstrap scripts and paste-ready triggers.
 
 Memory Harbor keeps the portable Markdown and progressive-loading ideas while adding an executable capture/recall/control loop. It does not require an MCP server, vector database, hosted account, hidden collector, or automatic publication of private notes; those architectural choices preserve portability and auditability rather than remove memory capability.
+
+The v1.2 design also synthesizes specific, independently implemented ideas from Hindsight, Graphiti, OpenViking, Mem0, Basic Memory, and MemOS. The adopted principles, rejected infrastructure, reviewed commits, and license boundaries are recorded in [Upstream Synthesis](docs/UPSTREAM-SYNTHESIS.md) and [Third-party notices](THIRD_PARTY_NOTICES.md).
 
 ## License
 

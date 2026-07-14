@@ -3,43 +3,171 @@
   "cases": [
     {
       "id": "release-safety",
+      "category": "procedure",
+      "difficulty": "direct",
       "keywords": ["release", "tag", "rollback"],
       "expected_path": "notes/verified-release-runbook.md"
     },
     {
+      "id": "release-preconditions",
+      "category": "procedure",
+      "difficulty": "natural-language",
+      "keywords": ["what must pass", "version tag", "changelog"],
+      "expected_path": "notes/verified-release-runbook.md"
+    },
+    {
+      "id": "release-remote-verification",
+      "category": "procedure",
+      "difficulty": "noisy",
+      "keywords": ["annotated tag", "remote workflow", "corrective patch"],
+      "expected_path": "notes/verified-release-runbook.md"
+    },
+    {
       "id": "markdown-source-of-truth",
+      "category": "decision",
+      "difficulty": "direct",
       "keywords": ["source of truth", "portable", "diffable"],
       "expected_path": "agent/decisions.md"
     },
     {
+      "id": "markdown-rationale",
+      "category": "decision",
+      "difficulty": "natural-language",
+      "keywords": ["why plain text", "recoverable", "multiple agents"],
+      "expected_path": "agent/decisions.md"
+    },
+    {
+      "id": "database-not-required",
+      "category": "decision",
+      "difficulty": "contrast",
+      "keywords": ["vector database", "hosted memory API", "not require"],
+      "expected_path": "agent/decisions.md"
+    },
+    {
       "id": "startup-context-noise",
+      "category": "mistake",
+      "difficulty": "direct",
       "keywords": ["entire vault", "startup", "noise"],
       "expected_path": "agent/mistakes.md"
     },
     {
       "id": "live-state-verification",
+      "category": "mistake",
+      "difficulty": "natural-language",
       "keywords": ["service state", "live health", "verification"],
       "expected_path": "agent/mistakes.md"
     },
     {
+      "id": "superseded-history",
+      "category": "mistake",
+      "difficulty": "contrast",
+      "keywords": ["old decision", "superseded", "replacement"],
+      "expected_path": "agent/mistakes.md"
+    },
+    {
       "id": "packaging-open-question",
+      "category": "open-loop",
+      "difficulty": "direct",
       "keywords": ["single-file executable", "Python package", "unresolved"],
       "expected_path": "agent/open-loops.md"
     },
     {
+      "id": "packaging-user-evidence",
+      "category": "open-loop",
+      "difficulty": "natural-language",
+      "keywords": ["target-user needs", "choosing", "packaging"],
+      "expected_path": "agent/open-loops.md"
+    },
+    {
+      "id": "packaging-versus",
+      "category": "open-loop",
+      "difficulty": "noisy",
+      "keywords": ["Harbor Demo", "executable or remain", "validate before choosing"],
+      "expected_path": "agent/open-loops.md"
+    },
+    {
       "id": "demo-project-state",
+      "category": "project",
+      "difficulty": "direct",
       "keywords": ["Harbor Demo", "third-party runtime", "next milestone"],
       "expected_path": "projects/harbor-demo.md"
     },
     {
+      "id": "demo-cli-goal",
+      "category": "project",
+      "difficulty": "natural-language",
+      "keywords": ["small Python CLI", "goal", "standard-library tests"],
+      "expected_path": "projects/harbor-demo.md"
+    },
+    {
+      "id": "demo-project-constraint",
+      "category": "project",
+      "difficulty": "contrast",
+      "keywords": ["synthetic project", "constraint", "release procedure changes"],
+      "expected_path": "projects/harbor-demo.md"
+    },
+    {
       "id": "collaboration-evidence",
+      "category": "preference",
+      "difficulty": "direct",
       "keywords": ["outcome", "evidence", "tradeoffs"],
       "expected_path": "people/collaboration-preferences.md"
     },
     {
+      "id": "preserve-scoped-work",
+      "category": "preference",
+      "difficulty": "natural-language",
+      "keywords": ["preserve existing work", "scoped", "request"],
+      "expected_path": "people/collaboration-preferences.md"
+    },
+    {
+      "id": "implementation-over-speculation",
+      "category": "preference",
+      "difficulty": "contrast",
+      "keywords": ["working implementations", "verification", "speculative plans"],
+      "expected_path": "people/collaboration-preferences.md"
+    },
+    {
       "id": "release-current-context",
+      "category": "active-context",
+      "difficulty": "direct",
       "keywords": ["release work", "tests before tag", "current facts"],
       "expected_path": "agent/active-context.md"
+    },
+    {
+      "id": "credential-current-rule",
+      "category": "active-context",
+      "difficulty": "natural-language",
+      "keywords": ["credentials", "safe storage location", "never stored"],
+      "expected_path": "agent/active-context.md"
+    },
+    {
+      "id": "next-session-packaging",
+      "category": "active-context",
+      "difficulty": "noisy",
+      "keywords": ["next session", "release workflow", "keep under 60 lines"],
+      "expected_path": "agent/active-context.md"
+    },
+    {
+      "id": "todo-real-project",
+      "category": "task",
+      "difficulty": "direct",
+      "keywords": ["replace", "real project", "security model"],
+      "expected_path": "TODO.md"
+    },
+    {
+      "id": "todo-first-week-review",
+      "category": "task",
+      "difficulty": "natural-language",
+      "keywords": ["first week", "remove facts", "decisions"],
+      "expected_path": "TODO.md"
+    },
+    {
+      "id": "todo-personal-preferences",
+      "category": "task",
+      "difficulty": "noisy",
+      "keywords": ["synthetic collaboration preferences", "replace", "own"],
+      "expected_path": "TODO.md"
     }
   ]
 }

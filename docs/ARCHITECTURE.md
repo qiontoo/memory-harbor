@@ -46,9 +46,34 @@ recall command -- current corpus -- ranked JSON/text results
 minimal task context
 ```
 
-`capture` can be called by an agent at session close, by a user, or by an external hook. Memory Harbor does not silently elevate captured text into trusted memory.
+`capture` can be called by an agent at session close, by a user, or by an external hook. Each candidate can carry a stable memory ID, subject, source, confidence, recorded/observed time, validity interval, and superseded memory IDs. Memory Harbor does not silently elevate captured text into trusted memory.
 
-`recall` is deterministic and dependency-free. It scores matches across paths, titles, headings, scope, and body text; excludes raw evidence, templates, drafts, receipts, and inactive history by default; and withholds snippets for sensitive pages.
+`recall` is deterministic and dependency-free. It builds four ranked views over the current Markdown corpus:
+
+1. field relevance across path, title, headings, scope, and body;
+2. portable Unicode BM25, including CJK unigram/bigram tokens;
+3. wikilink graph expansion from directly relevant seeds;
+4. temporal proximity when an `--as-of` snapshot or explicit date is requested.
+
+Weighted Reciprocal Rank Fusion combines the lists without comparing incompatible raw scores. Direct textual evidence remains dominant; graph and time are conservative expansion signals. Every result reports strategy ranks and component scores.
+
+Drafts and inactive history remain outside current recall by default. A superseded memory is suppressed from current results, while `--as-of` can reconstruct facts valid at an earlier point. Sensitive pages may be ranked, but their content is never emitted.
+
+## Progressive delivery
+
+Recall separates finding a page from deciding how much of it enters an agent prompt:
+
+- L0 (`--context-level 0`): one compact abstract/snippet.
+- L1 (`--context-level 1`): heading overview plus a larger excerpt.
+- L2 (`--context-level 2`): bounded page detail without frontmatter.
+
+`--max-tokens` applies a deterministic budget across returned context. This keeps a broad search from silently becoming a prompt dump.
+
+## Governance and audit
+
+`doctor` is a read-only maintenance pass. It reports probable duplicate active pages, multiple current memories for the same subject without a supersession link, invalid or overdue `review_after` dates, and summary counts suitable for CI or dashboards.
+
+`--audit` on recall or capture writes a local ignored JSONL receipt. It stores operation time, hashes, and result paths, never the query text or captured prose. This provides useful operation evidence without creating a second memory corpus.
 
 ## Progressive loading
 
@@ -96,6 +121,7 @@ The standard-library verifier checks:
 - required project files;
 - UTF-8 text without a byte-order mark;
 - required frontmatter and allowed metadata values;
+- temporal interval, confidence, stable-ID uniqueness, and self-supersession errors;
 - unresolved Obsidian wikilinks;
 - active-context size;
 - denied local/runtime paths;
@@ -109,3 +135,9 @@ python scripts/memory_harbor.py verify --profile private --json
 ```
 
 Verification is a deterministic guardrail, not a semantic truth engine or a substitute for reviewing prose.
+
+Synchronization first fetches and rebases, then stages the final worktree. Verification runs after the pull and again against an archive of the exact Git tree that will be committed. This closes the gap where autostash restoration or upstream changes could previously alter content after verification.
+
+## Upstream synthesis boundary
+
+The architecture adopts multi-strategy fusion, bitemporal facts, progressive context, explicit memory actions, file/index consistency, and offline governance from established projects without importing their service stacks or code. See [Upstream Synthesis](UPSTREAM-SYNTHESIS.md).

@@ -5,9 +5,12 @@ Memory Harbor is a local-first agent memory control plane with an executable cor
 | Capability | Status | Evidence |
 | --- | --- | --- |
 | Progressive startup context | Implemented | `AGENTS.md`, `MOC.md`, `agent/active-context.md` |
-| Deterministic task recall | Implemented | `recall_memory`, `recall` CLI, recall tests |
+| Explainable hybrid task recall | Implemented | field + BM25 + wikilink graph + temporal rankings, weighted RRF, per-result `explain` |
+| Temporal snapshots and supersession | Implemented | `recorded_at`, `observed_at`, `valid_from`, `valid_to`, `supersedes`, `recall --as-of` |
+| Progressive context delivery | Implemented | `--context-level 0/1/2`, `--max-tokens`, sensitive-content suppression |
 | Reproducible retrieval regression | Implemented | `evaluate` CLI and `evals/retrieval-cases.json` |
 | Reviewable session capture | Implemented | `capture_memory`, `capture` CLI, `agent/inbox/` |
+| Provenance and confidence | Implemented | stable `memory_id`, `source`, `subject`, `confidence`, observation and validity fields |
 | Draft/current/history separation | Implemented | default recall exclusions and `--include-history` |
 | Sensitive snippet suppression | Implemented | recall result policy and tests |
 | Secret rejection at capture | Implemented | `SECRET_PATTERNS`, capture tests |
@@ -17,6 +20,9 @@ Memory Harbor is a local-first agent memory control plane with an executable cor
 | Customized private-vault verification | Implemented | `verify --profile private` |
 | Frontmatter, wikilink, UTF-8, denied-path checks | Implemented | verifier and tests |
 | Explicit verified Git synchronization | Implemented | `sync`, `sync.ps1`, `sync.sh` |
+| Post-pull staged-tree verification | Implemented | `verify_staged_tree` verifies the exact Git tree before commit |
+| Governance doctor | Implemented | duplicate, unresolved-current-conflict, and review-due checks |
+| Content-minimized operation audit | Implemented, opt-in | local ignored JSONL with query/source hashes and result paths |
 | Windows, Linux, macOS CI | Implemented | `.github/workflows/quality.yml` |
 | Obsidian UI | Optional | Markdown vault works without Obsidian |
 | Embeddings or vector database | Optional extension | not required for the deterministic core |
@@ -29,11 +35,12 @@ Many memory projects optimize only storage or only retrieval. Memory Harbor trea
 
 ```text
 session signal -> secret scan -> candidate inbox -> human/agent review
-       -> durable memory lanes -> deterministic recall -> task context
-       -> verification -> explicit versioned synchronization
+       -> temporal/provenance envelope -> durable memory lanes
+       -> hybrid rank fusion -> progressive task context
+       -> doctor -> post-pull staged verification -> explicit synchronization
 ```
 
-The absence of a mandatory vector service is not the absence of retrieval. The absence of a hidden collector is not the absence of capture. Both functions are implemented as inspectable, composable commands that agents, hooks, schedulers, or humans can invoke.
+The absence of a mandatory vector service is not the absence of retrieval. The portable core combines lexical field evidence, BM25, the vault's wikilink graph, and temporal signals. Optional semantic or service backends may be added later without replacing Markdown authority.
 
 ## Claims policy
 

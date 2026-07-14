@@ -3,6 +3,7 @@
 .env.*
 .secrets/
 .omo/
+.memory-harbor/
 *.pem
 *.key
 *.p12
