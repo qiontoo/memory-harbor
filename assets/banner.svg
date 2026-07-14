@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="360" viewBox="0 0 1200 360" role="img" aria-labelledby="title desc">
+  <title id="title">Memory Harbor</title>
+  <desc id="desc">A local-first memory vault for coding agents</desc>
+  <rect width="1200" height="360" fill="#111827"/>
+  <path d="M0 275 C150 235 300 315 450 275 S750 235 900 275 S1050 315 1200 275 V360 H0 Z" fill="#0f766e"/>
+  <path d="M0 304 C170 268 320 334 500 302 S820 266 1010 306 S1130 324 1200 310" fill="none" stroke="#5eead4" stroke-width="5" opacity="0.78"/>
+  <g transform="translate(140 70)">
+    <path d="M52 38 H112 L125 198 H39 Z" fill="#f8fafc"/>
+    <path d="M44 38 H120 L104 8 H60 Z" fill="#2dd4bf"/>
+    <rect x="69" y="76" width="26" height="42" fill="#111827"/>
+    <path d="M82 8 L12 43 M82 8 L152 43" stroke="#fbbf24" stroke-width="12" stroke-linecap="round" opacity="0.9"/>
+  </g>
+  <text x="340" y="152" fill="#f8fafc" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="72" font-weight="700">Memory Harbor</text>
+  <text x="344" y="213" fill="#99f6e4" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="28">Local-first continuity for coding agents</text>
+  <text x="344" y="258" fill="#cbd5e1" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="21">Markdown source of truth  |  Human-readable  |  Auditable  |  Cross-agent</text>
+</svg>

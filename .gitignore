@@ -1,0 +1,35 @@
+# Local agent state and credentials
+.env
+.env.*
+.secrets/
+.omo/
+*.pem
+*.key
+*.p12
+*.pfx
+
+# Obsidian runtime and per-device state
+.obsidian/plugins/
+.obsidian/themes/
+.obsidian/workspace.json
+.obsidian/workspace-mobile.json
+.obsidian/cache/
+
+# Raw evidence stays local until deliberately summarized
+raw/*
+!raw/README.md
+
+# Generated reports and language caches
+agent/generated/
+__pycache__/
+*.pyc
+.pytest_cache/
+.venv/
+
+# OS and editor noise
+.DS_Store
+Thumbs.db
+*.tmp
+*.bak
+*.memory-harbor.bak-*
+~$*

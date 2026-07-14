@@ -1,0 +1,29 @@
+name: Feature request
+description: Propose a portable improvement to Memory Harbor
+title: "feature: "
+labels: [enhancement]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem
+      description: What user problem should this solve?
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed behavior
+    validations:
+      required: true
+  - type: checkboxes
+    id: constraints
+    attributes:
+      label: Portability checks
+      options:
+        - label: The proposal keeps Markdown as the source of truth.
+          required: true
+        - label: The proposal can preserve existing agent instructions.
+          required: true
+        - label: The example contains no private or secret material.
+          required: true
