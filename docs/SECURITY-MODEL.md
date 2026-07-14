@@ -25,6 +25,13 @@ The verifier detects common credential formats, denied paths, and known private-
 
 Human review remains required.
 
+## Verification profiles
+
+- `--profile public` enforces secret checks, denied paths, and known private-template regression literals. Use it for the reusable public project.
+- `--profile private` keeps secret, denied-path, structure, metadata, and link checks while allowing legitimate private hostnames, paths, and operational context.
+
+Capture always applies common secret-pattern rejection before writing a candidate. A candidate still requires human or agent review because unknown secret formats and confidential ordinary prose cannot be detected reliably.
+
 ## Recommended deployment
 
 - Keep the working vault local or in a private repository.

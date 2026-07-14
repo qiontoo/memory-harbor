@@ -88,12 +88,109 @@ class BridgeTests(unittest.TestCase):
             targets = harbor.resolve_targets(self.home, False)
         self.assertEqual(alternate.resolve() / "AGENTS.md", targets["codex"])
 
+    def test_managed_block_teaches_recall_and_capture(self) -> None:
+        block = harbor.build_managed_block(self.vault)
+        self.assertIn("memory_harbor.py recall", block)
+        self.assertIn("capture", block)
+
+
+class MemoryRuntimeTests(unittest.TestCase):
+    def setUp(self) -> None:
+        self.temporary = tempfile.TemporaryDirectory()
+        self.root = Path(self.temporary.name)
+
+    def tearDown(self) -> None:
+        self.temporary.cleanup()
+
+    def write_page(
+        self,
+        relative: str,
+        title: str,
+        body: str,
+        *,
+        status: str = "active",
+        sensitivity: str = "internal",
+    ) -> Path:
+        path = self.root / relative
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(
+            "\n".join(
+                (
+                    "---",
+                    "type: note",
+                    "scope: synthetic-test",
+                    f"status: {status}",
+                    "updated: 2026-07-15",
+                    f"sensitivity: {sensitivity}",
+                    "---",
+                    "",
+                    f"# {title}",
+                    "",
+                    body,
+                    "",
+                )
+            ),
+            encoding="utf-8",
+        )
+        return path
+
+    def test_recall_ranks_title_and_excludes_history(self) -> None:
+        self.write_page("notes/release.md", "Release Safety", "Verified deployment workflow.")
+        self.write_page("notes/old-release.md", "Old Release", "Historic deployment.", status="stale")
+        report = harbor.recall_memory(self.root, ["release", "deployment"], top_k=5)
+        paths = [item["path"] for item in report["results"]]
+        self.assertEqual("notes/release.md", paths[0])
+        self.assertNotIn("notes/old-release.md", paths)
+        historical = harbor.recall_memory(
+            self.root, ["historic", "deployment"], top_k=5, include_history=True
+        )
+        self.assertIn("notes/old-release.md", [item["path"] for item in historical["results"]])
+
+    def test_sensitive_recall_withholds_snippet(self) -> None:
+        self.write_page(
+            "projects/private.md",
+            "Private Deployment",
+            "Sensitive synthetic deployment context.",
+            sensitivity="sensitive",
+        )
+        report = harbor.recall_memory(self.root, ["deployment"])
+        self.assertIsNone(report["results"][0]["snippet"])
+
+    def test_capture_creates_reviewable_draft(self) -> None:
+        target, rendered = harbor.capture_memory(
+            self.root,
+            title="Release decision",
+            kind="decision",
+            content="Use the verified release checklist.",
+            source="unit-test",
+            now=harbor.dt.datetime(2026, 7, 15, 12, 0, 0),
+        )
+        self.assertTrue(target.is_file())
+        self.assertIn("status: draft", rendered)
+        self.assertIn("agent/decisions.md", rendered)
+        report = harbor.recall_memory(self.root, ["release"])
+        self.assertEqual(0, report["result_count"])
+
+    def test_capture_rejects_common_secret(self) -> None:
+        with self.assertRaises(harbor.HarborError):
+            harbor.capture_memory(
+                self.root,
+                title="Unsafe candidate",
+                kind="fact",
+                content="token = ghp_abcdefghijklmnopqrstuvwxyz123456",
+            )
+
 
 class VerificationTests(unittest.TestCase):
     def test_repository_verifies(self) -> None:
         findings, metrics = harbor.verify_repository(ROOT)
         self.assertEqual([], findings)
         self.assertGreaterEqual(metrics["knowledge_pages"], 10)
+
+    def test_retrieval_regression_passes(self) -> None:
+        report = harbor.evaluate_retrieval(ROOT, ROOT / "evals" / "retrieval-cases.json")
+        self.assertTrue(report["passed"])
+        self.assertEqual(1.0, report["metrics"]["top3_recall"])
 
     def test_secret_scanner_detects_token(self) -> None:
         with tempfile.TemporaryDirectory() as temporary:
@@ -112,6 +209,15 @@ class VerificationTests(unittest.TestCase):
             note.write_text("Connect to qint-vm before deployment.\n", encoding="utf-8")
             findings = harbor.scan_repository(root)
         self.assertTrue(any("private host regression" in finding for finding in findings))
+
+    def test_private_profile_allows_private_context_but_not_secrets(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            note = root / "notes" / "private.md"
+            note.parent.mkdir(parents=True)
+            note.write_text("Connect to qint-vm before deployment.\n", encoding="utf-8")
+            findings = harbor.scan_repository(root, public_template=False)
+        self.assertEqual([], findings)
 
     def test_raw_readme_is_allowed_but_raw_payload_is_denied(self) -> None:
         with tempfile.TemporaryDirectory() as temporary:

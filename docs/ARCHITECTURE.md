@@ -1,5 +1,11 @@
 # Architecture
 
+## System classification
+
+Memory Harbor is a memory control plane with a Markdown source of truth. The executable layer controls how agents capture candidates, recall task context, verify invariants, install bridges, and synchronize reviewed state.
+
+It is intentionally service-free by default, but not runtime-free: `scripts/memory_harbor.py` is the portable runtime.
+
 ## Source of truth
 
 The vault directory is the only memory source of truth. Agent instruction files contain a small pointer into that vault; Git provides reviewed history and CI, not a second memory database.
@@ -16,8 +22,33 @@ Global agent instruction file
              v
    agent/active-context.md
              |
-             +-----------> task-relevant notes, projects, people, tasks
+             +-----------> ranked recall -> task-relevant notes, projects, people, tasks
 ```
+
+## Capture and recall loop
+
+```text
+agent/human/hook
+       |
+       v
+capture command -- secret rejection -- atomic candidate write
+       |
+       v
+agent/inbox (draft, not authoritative)
+       |
+       v review + deduplicate + place
+durable memory lanes
+       |
+       v
+recall command -- current corpus -- ranked JSON/text results
+       |
+       v
+minimal task context
+```
+
+`capture` can be called by an agent at session close, by a user, or by an external hook. Memory Harbor does not silently elevate captured text into trusted memory.
+
+`recall` is deterministic and dependency-free. It scores matches across paths, titles, headings, scope, and body text; excludes raw evidence, templates, drafts, receipts, and inactive history by default; and withholds snippets for sensitive pages.
 
 ## Progressive loading
 
@@ -70,4 +101,11 @@ The standard-library verifier checks:
 - denied local/runtime paths;
 - common secret formats and private-template regression literals.
 
-It is a deterministic guardrail, not a semantic truth engine or a substitute for reviewing prose.
+The public profile also prevents private-template regression literals. The private profile keeps secret and structural checks but permits legitimate private context:
+
+```bash
+python scripts/memory_harbor.py verify --profile public --json
+python scripts/memory_harbor.py verify --profile private --json
+```
+
+Verification is a deterministic guardrail, not a semantic truth engine or a substitute for reviewing prose.

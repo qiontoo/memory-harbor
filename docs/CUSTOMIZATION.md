@@ -10,7 +10,11 @@ The starter vault contains only synthetic material. Replace it gradually:
 4. Move reusable procedures into `notes/` after they have been verified.
 5. Remove the Harbor Demo page and its links when no synthetic examples remain.
 
-Run verification after each batch so broken links and metadata errors stay easy to locate.
+Run private-profile verification after each batch so broken links and metadata errors stay easy to locate:
+
+```bash
+python scripts/memory_harbor.py verify --profile private --json
+```
 
 ## Import an existing vault
 
@@ -23,6 +27,16 @@ For a private installation:
 3. Import concise current pages in small batches.
 4. Run the verifier and manually review the full Git diff after every batch.
 5. Start with a clean Git history if the old history ever tracked plugin data or credentials.
+
+## Capture and recall
+
+Use `capture` when a session produces a durable fact but its final destination or wording still needs review. Captured pages remain drafts under `agent/inbox/` and are excluded from default recall.
+
+Use `recall` before substantive work instead of loading the whole vault:
+
+```bash
+python scripts/memory_harbor.py recall project deployment failure --top-k 5 --json
+```
 
 ## Frontmatter
 

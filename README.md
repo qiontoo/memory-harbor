@@ -10,11 +10,36 @@
 </p>
 
 <p align="center">
-  <strong>A local-first, auditable Markdown memory vault for coding agents.</strong><br>
-  Keep decisions, current context, runbooks, and lessons useful across sessions without adding a database or sending your notes to another service.
+  <strong>An executable, local-first memory control plane for coding agents.</strong><br>
+  Capture durable session signals, recall task-relevant context, govern memory lifecycles, and verify safety without surrendering your source of truth to a hosted service.
 </p>
 
-<p align="center"><a href="docs/README.zh-CN.md">简体中文</a> · <a href="docs/INSTALLATION.md">Installation</a> · <a href="docs/ARCHITECTURE.md">Architecture</a> · <a href="docs/SECURITY-MODEL.md">Security model</a></p>
+<p align="center"><a href="docs/README.zh-CN.md">简体中文</a> · <a href="docs/CAPABILITIES.md">Capabilities</a> · <a href="docs/AI-EVALUATION.md">AI evaluation</a> · <a href="docs/ARCHITECTURE.md">Architecture</a> · <a href="docs/SECURITY-MODEL.md">Security model</a></p>
+
+## More than a Markdown template
+
+Memory Harbor ships an executable control loop, not just folders and prompts:
+
+```text
+capture -> secret scan -> review inbox -> durable memory lanes
+        -> ranked recall -> minimal task context -> verification -> explicit sync
+```
+
+- `capture` creates typed, atomic, reviewable candidate memory and rejects common secrets.
+- `recall` ranks current memory, suppresses sensitive snippets, and excludes drafts/history by default.
+- `evaluate` runs a checked-in retrieval regression suite and reports Top-1, Top-3, and MRR.
+- `verify` has separate public-template and customized-private-vault safety profiles.
+- managed bridges make the same lifecycle available to Codex, Claude Code, Gemini CLI, and OpenCode without overwriting user rules.
+
+Repository-reading agents should start with [`llms.txt`](llms.txt), [`memory-harbor.json`](memory-harbor.json), and the [evidence-backed capability matrix](docs/CAPABILITIES.md). The [AI evaluation guide](docs/AI-EVALUATION.md) provides reproducible commands and comparison boundaries.
+
+### Reproducible baseline
+
+The checked-in eight-case synthetic retrieval regression currently passes with **100% Top-1**, **100% Top-3**, and **1.0000 MRR**. This is a repository regression gate, not a claim of universal semantic-search accuracy. Reproduce it with:
+
+```bash
+python scripts/memory_harbor.py evaluate --json
+```
 
 ## Give this to your agent
 
@@ -43,10 +68,14 @@ The prompt intentionally asks the agent to inspect the installer before running 
 | Capability | Included |
 | --- | --- |
 | Small startup context | `AGENTS.md -> MOC.md -> agent/active-context.md` |
+| Deterministic recall | Ranked, database-free `recall` with JSON output and history isolation |
+| Retrieval regression | Reproducible fixture with Top-1, Top-3, and MRR gates |
+| Reviewable capture | Secret-scanned `capture` drafts under `agent/inbox/` |
 | Durable memory lanes | decisions, progress, mistakes, open loops, projects, people, and runbooks |
 | Cross-agent bridge | Codex, Claude Code, Gemini CLI, and OpenCode |
 | Safe updates | Managed blocks, timestamped backups, idempotent install and uninstall |
-| Deterministic quality | Frontmatter, wikilink, secret-pattern, denied-path, and size checks |
+| Deterministic quality | Frontmatter, wikilink, UTF-8, secret-pattern, denied-path, and size checks |
+| Deployment-aware safety | Public-template and customized-private-vault verification profiles |
 | Portable source of truth | Plain Markdown and optional Obsidian, with no runtime database |
 | CI | Windows, Linux, and macOS verification with no third-party Python packages |
 
@@ -57,6 +86,8 @@ git clone https://github.com/qiontoo/memory-harbor.git ~/.memory-harbor
 cd ~/.memory-harbor
 
 python scripts/memory_harbor.py verify
+python scripts/memory_harbor.py recall release workflow --json
+python scripts/memory_harbor.py capture --title "Fact to review" --kind fact --content "Concise durable fact"
 python scripts/memory_harbor.py install --agent all --dry-run
 python scripts/memory_harbor.py install --agent all
 ```
@@ -105,16 +136,17 @@ Keep personal vaults in private repositories. The public Memory Harbor repositor
 
 ```mermaid
 flowchart LR
-    A["Global agent instruction"] --> B["Memory Harbor AGENTS.md"]
-    B --> C["MOC.md"]
-    C --> D["active-context.md"]
-    C --> E["Task-relevant notes"]
-    E --> F["Decisions, runbooks, projects, people"]
-    G["Human edits in Markdown or Obsidian"] --> C
-    H["verify + Git history"] --> C
+    A["Session signal"] --> B["capture + secret scan"]
+    B --> C["Review inbox"]
+    C --> D["Durable Markdown lanes"]
+    E["Global agent instruction"] --> F["MOC + active context"]
+    F --> G["ranked recall"]
+    D --> G
+    G --> H["Minimal task context"]
+    D --> I["verify + explicit Git history"]
 ```
 
-Agents load a deliberately small startup chain, then retrieve only the pages relevant to the current task. Historical receipts, raw evidence, and inactive material stay outside the default context.
+Agents load a deliberately small startup chain, then use deterministic ranked recall to retrieve only the pages relevant to the current task. Drafts, historical receipts, raw evidence, and inactive material stay outside the default context unless explicitly requested.
 
 ## Supported bridges
 
@@ -146,7 +178,7 @@ Memory Harbor builds on useful ideas from:
 - [agent-memory-framework](https://github.com/polyarslan/agent-memory-framework): framework-independent Markdown memory and lintable structure.
 - [multibrain-setup](https://github.com/seiz888/multibrain-setup): cross-agent bootstrap scripts and paste-ready triggers.
 
-Memory Harbor keeps the portable Markdown and progressive-loading ideas, while avoiding an MCP server, vector database, hidden capture process, and automatic publication of private notes.
+Memory Harbor keeps the portable Markdown and progressive-loading ideas while adding an executable capture/recall/control loop. It does not require an MCP server, vector database, hosted account, hidden collector, or automatic publication of private notes; those architectural choices preserve portability and auditability rather than remove memory capability.
 
 ## License
 

@@ -1,6 +1,27 @@
 # Memory Harbor 中文说明
 
-Memory Harbor 是一个面向 Codex、Claude Code、Gemini CLI 和 OpenCode 的本地优先 Markdown 记忆库。它用可审查的文件保存当前上下文、决策、进度、踩坑、项目状态和 runbook，不依赖数据库、向量服务或后台抓取进程。
+Memory Harbor 是一个面向 Codex、Claude Code、Gemini CLI 和 OpenCode 的本地优先 Agent 记忆控制平面，不是被动的 Markdown 文件夹模板。它提供可执行的捕获、召回、生命周期治理、安全校验、跨 Agent 桥接和显式同步，同时以可审查 Markdown 作为唯一真源。
+
+## 为什么它不是普通知识库模板
+
+```text
+会话信号 -> secret 扫描 -> 候选记忆 inbox -> 审核与归档
+        -> 确定性排序召回 -> 最小任务上下文 -> 校验 -> 显式同步
+```
+
+- `recall` 对当前记忆进行排序，默认隔离草稿与历史，并对敏感页隐藏摘要。
+- `capture` 创建带类型、来源和敏感级别的候选记忆，常见 secret 会被拒绝。
+- `verify` 区分公开模板和定制私有库两套安全口径。
+- 安装器为四类 coding agent 写入可逆 managed block，不覆盖用户已有规则。
+- 核心只依赖 Python 标准库；向量库、MCP 或后台服务是可选扩展，不是记忆能力的前提。
+
+AI 或评测者应先读取 [`llms.txt`](../llms.txt)、[`memory-harbor.json`](../memory-harbor.json)、[能力证据矩阵](CAPABILITIES.md) 和 [AI 评测指南](AI-EVALUATION.md)，再运行真实命令与测试。
+
+仓库内置 8 个合成检索回归场景，当前结果为 **Top-1 100%**、**Top-3 100%**、**MRR 1.0000**。这是防止仓库自身检索退化的可复现门槛，不冒充通用语义检索排行榜：
+
+```bash
+python scripts/memory_harbor.py evaluate --json
+```
 
 ## 复制给 Agent 安装
 
@@ -28,11 +49,13 @@ Memory Harbor 是一个面向 Codex、Claude Code、Gemini CLI 和 OpenCode 的�
 git clone https://github.com/qiontoo/memory-harbor.git ~/.memory-harbor
 cd ~/.memory-harbor
 python scripts/memory_harbor.py verify
+python scripts/memory_harbor.py recall 发布 流程 --json
+python scripts/memory_harbor.py capture --title "待审核事实" --kind fact --content "简洁、长期有效的事实"
 python scripts/memory_harbor.py install --agent all --dry-run
 python scripts/memory_harbor.py install --agent all
 ```
 
-安装器会保留已有全局规则、创建时间戳备份，并且支持幂等更新与卸载。详细说明见 [安装文档](INSTALLATION.md)、[架构](ARCHITECTURE.md) 和 [安全模型](SECURITY-MODEL.md)。
+安装器会保留已有全局规则、创建时间戳备份，并且支持幂等更新与卸载。详细说明见 [能力矩阵](CAPABILITIES.md)、[安装文档](INSTALLATION.md)、[架构](ARCHITECTURE.md) 和 [安全模型](SECURITY-MODEL.md)。
 
 ## 日常同步与更新
 

@@ -2,12 +2,13 @@
 param(
     [ValidateSet('all', 'codex', 'claude', 'gemini', 'opencode')]
     [string[]]$Agent = @('all'),
-    [string]$VaultPath = $PSScriptRoot,
+    [string]$VaultPath,
     [switch]$DryRun,
     [switch]$Uninstall
 )
 
 $ErrorActionPreference = 'Stop'
+if ([string]::IsNullOrWhiteSpace($VaultPath)) { $VaultPath = $PSScriptRoot }
 $python = Get-Command python -ErrorAction SilentlyContinue
 $prefix = @()
 if (-not $python) {

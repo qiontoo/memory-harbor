@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
-"""Memory Harbor installer, verifier, and explicit Git synchronizer."""
+"""Memory Harbor memory control plane: capture, recall, verify, bridge, and sync."""
 
 from __future__ import annotations
 
 import argparse
 import datetime as dt
+import json
 import os
 from pathlib import Path
 import re
@@ -13,6 +14,7 @@ import subprocess
 import sys
 import tempfile
 from typing import Iterable, Sequence
+import unicodedata
 
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
@@ -34,6 +36,8 @@ REQUIRED_PATHS = (
     "MOC.md",
     "TODO.md",
     "README.md",
+    "llms.txt",
+    "memory-harbor.json",
     "SECURITY.md",
     "LICENSE",
     "agent/active-context.md",
@@ -41,9 +45,13 @@ REQUIRED_PATHS = (
     "agent/progress.md",
     "agent/mistakes.md",
     "agent/open-loops.md",
+    "agent/inbox/README.md",
     "docs/ARCHITECTURE.md",
+    "docs/AI-EVALUATION.md",
+    "docs/CAPABILITIES.md",
     "docs/INSTALLATION.md",
     "docs/SECURITY-MODEL.md",
+    "evals/retrieval-cases.json",
     "scripts/memory_harbor.py",
     "install.ps1",
     "install.sh",
@@ -85,6 +93,19 @@ PRIVATE_TEMPLATE_PATTERNS = {
 SCAN_ALLOWLIST = {
     "scripts/memory_harbor.py",
     "tests/test_memory_harbor.py",
+}
+
+HISTORY_STATUSES = {"draft", "paused", "done", "stale"}
+DEFAULT_RECALL_EXCLUDES = ("raw/", "templates/", "agent/inbox/", "agent/ops/", "agent/evals/")
+CAPTURE_DESTINATIONS = {
+    "fact": "agent/active-context.md or a project/note",
+    "decision": "agent/decisions.md",
+    "progress": "agent/progress.md",
+    "mistake": "agent/mistakes.md or a runbook",
+    "open-loop": "agent/open-loops.md or TODO.md",
+    "procedure": "notes/",
+    "project": "projects/",
+    "preference": "people/",
 }
 
 
@@ -129,8 +150,11 @@ def build_managed_block(vault: Path) -> str:
             f"`{agents_file}`",
             "",
             "Treat that vault as the local Markdown source of truth. Start with `MOC.md` and "
-            "`agent/active-context.md`, then load only task-relevant pages. Never copy credentials, "
-            "private keys, cookies, or raw secret material into prompts, logs, or commits.",
+            "`agent/active-context.md`, then run `python scripts/memory_harbor.py recall --vault "
+            f"\"{vault}\" <3-8 non-secret keywords>` before substantive work. At session close, "
+            "capture durable unresolved facts with `capture` when they are not safe to merge directly. "
+            "Never copy credentials, private keys, cookies, or raw secret material into prompts, logs, "
+            "or commits.",
             END_MARKER,
         )
     )
@@ -271,7 +295,7 @@ def resolve_wikilink(root: Path, target: str, markdown_files: Sequence[Path]) ->
     return len(matches) == 1
 
 
-def scan_repository(root: Path) -> list[str]:
+def scan_repository(root: Path, *, public_template: bool = True) -> list[str]:
     findings: list[str] = []
     for path in iter_repository_files(root):
         relative = path.relative_to(root).as_posix()
@@ -291,13 +315,14 @@ def scan_repository(root: Path) -> list[str]:
         for name, pattern in SECRET_PATTERNS.items():
             if pattern.search(content):
                 findings.append(f"{name}: {relative}")
-        for name, pattern in PRIVATE_TEMPLATE_PATTERNS.items():
-            if pattern.search(content):
-                findings.append(f"{name}: {relative}")
+        if public_template:
+            for name, pattern in PRIVATE_TEMPLATE_PATTERNS.items():
+                if pattern.search(content):
+                    findings.append(f"{name}: {relative}")
     return sorted(set(findings))
 
 
-def verify_repository(root: Path) -> tuple[list[str], dict[str, int]]:
+def verify_repository(root: Path, *, public_template: bool = True) -> tuple[list[str], dict[str, int]]:
     root = root.expanduser().resolve()
     findings: list[str] = []
     for relative in REQUIRED_PATHS:
@@ -351,13 +376,275 @@ def verify_repository(root: Path) -> tuple[list[str], dict[str, int]]:
         if line_count > 60:
             findings.append(f"active context exceeds 60 lines: {line_count}")
 
-    findings.extend(scan_repository(root))
+    findings.extend(scan_repository(root, public_template=public_template))
     metrics = {
         "files": sum(1 for _ in iter_repository_files(root)),
         "markdown": len(markdown_files),
         "knowledge_pages": len(knowledge_markdown_files(root)),
     }
     return sorted(set(findings)), metrics
+
+
+def normalize_text(value: str) -> str:
+    return unicodedata.normalize("NFKC", value).casefold()
+
+
+def page_title(content: str, fallback: str) -> str:
+    for line in content.splitlines():
+        if line.startswith("# "):
+            return line[2:].strip()
+    return fallback
+
+
+def page_excerpt(content: str, limit: int = 240) -> str:
+    lines = content.splitlines()
+    start = 0
+    if lines and lines[0].strip() == "---":
+        try:
+            start = lines.index("---", 1) + 1
+        except ValueError:
+            start = 0
+    for raw_line in lines[start:]:
+        line = raw_line.strip()
+        if not line or line.startswith("#") or line.startswith("---"):
+            continue
+        compact = re.sub(r"\s+", " ", line)
+        return compact if len(compact) <= limit else compact[: limit - 1].rstrip() + "…"
+    return ""
+
+
+def recall_memory(
+    root: Path,
+    keywords: Sequence[str],
+    *,
+    top_k: int = 5,
+    include_history: bool = False,
+) -> dict[str, object]:
+    root = root.expanduser().resolve()
+    term_pairs = list(
+        dict.fromkeys((normalize_text(value.strip()), value.strip()) for value in keywords if value.strip())
+    )
+    if not term_pairs:
+        raise HarborError("Recall requires at least one non-empty keyword.")
+    if not 1 <= top_k <= 50:
+        raise HarborError("top-k must be between 1 and 50.")
+
+    ranked: list[dict[str, object]] = []
+    for path in knowledge_markdown_files(root):
+        if not path.is_file():
+            continue
+        relative = path.relative_to(root).as_posix()
+        lowered_path = relative.lower()
+        if lowered_path.startswith(("raw/", "templates/")):
+            continue
+        if not include_history and lowered_path.startswith(DEFAULT_RECALL_EXCLUDES):
+            continue
+        content = read_utf8(path)
+        metadata = parse_frontmatter(content) or {}
+        if not include_history and metadata.get("status") in HISTORY_STATUSES:
+            continue
+
+        title = page_title(content, path.stem)
+        headings = "\n".join(line for line in content.splitlines() if line.startswith("#"))
+        normalized_path = normalize_text(relative)
+        normalized_title = normalize_text(title)
+        normalized_headings = normalize_text(headings)
+        normalized_body = normalize_text(content)
+        normalized_scope = normalize_text(metadata.get("scope", ""))
+        score = 0
+        matched: list[str] = []
+        for term, original in term_pairs:
+            term_score = 0
+            if term in normalized_path:
+                term_score += 70
+            if term in normalized_title:
+                term_score += 100
+            if term in normalized_headings:
+                term_score += 50
+            if term in normalized_scope:
+                term_score += 30
+            term_score += min(normalized_body.count(term), 6) * 10
+            if term_score:
+                matched.append(original)
+                score += term_score
+        if not matched:
+            continue
+        if metadata.get("status") == "active":
+            score += 10
+        sensitivity = metadata.get("sensitivity", "internal")
+        ranked.append(
+            {
+                "path": relative,
+                "title": title,
+                "score": score,
+                "matched_keywords": matched,
+                "status": metadata.get("status", "unknown"),
+                "sensitivity": sensitivity,
+                "snippet": None if sensitivity == "sensitive" else page_excerpt(content),
+            }
+        )
+
+    ranked.sort(key=lambda item: (-int(item["score"]), str(item["path"])))
+    results = ranked[:top_k]
+    return {
+        "schema_version": 1,
+        "mode": "current_and_history" if include_history else "current_only",
+        "keywords": list(keywords),
+        "result_count": len(results),
+        "results": results,
+    }
+
+
+def slugify(value: str) -> str:
+    ascii_value = unicodedata.normalize("NFKD", value).encode("ascii", "ignore").decode("ascii")
+    slug = re.sub(r"[^a-z0-9]+", "-", ascii_value.casefold()).strip("-")
+    return slug[:60] or "memory-candidate"
+
+
+def yaml_quote(value: str) -> str:
+    return '"' + value.replace("\\", "\\\\").replace('"', '\\"').replace("\n", " ") + '"'
+
+
+def secret_findings(content: str) -> list[str]:
+    return [name for name, pattern in SECRET_PATTERNS.items() if pattern.search(content)]
+
+
+def render_capture_candidate(
+    *,
+    title: str,
+    kind: str,
+    content: str,
+    source: str,
+    sensitivity: str,
+    now: dt.datetime,
+) -> str:
+    destination = CAPTURE_DESTINATIONS[kind]
+    return "\n".join(
+        (
+            "---",
+            "type: receipt",
+            "scope: agent-inbox",
+            "status: draft",
+            f"updated: {now.date().isoformat()}",
+            f"sensitivity: {sensitivity}",
+            f"memory_kind: {kind}",
+            f"source: {yaml_quote(source)}",
+            "---",
+            "",
+            f"# {title.strip()}",
+            "",
+            "## Candidate",
+            "",
+            content.strip(),
+            "",
+            "## Review",
+            "",
+            f"- Suggested destination: `{destination}`",
+            "- [ ] Confirm the statement is durable and factual.",
+            "- [ ] Merge with an existing page instead of duplicating it.",
+            "- [ ] Remove or generalize details that should not be retained.",
+            "",
+        )
+    )
+
+
+def capture_memory(
+    root: Path,
+    *,
+    title: str,
+    kind: str,
+    content: str,
+    source: str = "agent-session",
+    sensitivity: str = "internal",
+    dry_run: bool = False,
+    now: dt.datetime | None = None,
+) -> tuple[Path, str]:
+    root = root.expanduser().resolve()
+    if kind not in CAPTURE_DESTINATIONS:
+        raise HarborError(f"Unsupported capture kind: {kind}")
+    if sensitivity not in {"public", "internal", "sensitive"}:
+        raise HarborError(f"Unsupported sensitivity: {sensitivity}")
+    if not title.strip() or not content.strip():
+        raise HarborError("Capture title and content must not be empty.")
+    unsafe = secret_findings("\n".join((title, content, source)))
+    if unsafe:
+        raise HarborError("Capture rejected by secret scanner: " + ", ".join(unsafe))
+    timestamp = now or dt.datetime.now()
+    filename = f"{timestamp.strftime('%Y-%m-%d')}-{slugify(title)}.md"
+    target = root / "agent" / "inbox" / filename
+    suffix = 2
+    while target.exists():
+        target = target.with_name(f"{target.stem}-{suffix}.md")
+        suffix += 1
+    rendered = render_capture_candidate(
+        title=title,
+        kind=kind,
+        content=content,
+        source=source,
+        sensitivity=sensitivity,
+        now=timestamp,
+    )
+    if not dry_run:
+        write_utf8_atomic(target, rendered)
+    return target, rendered
+
+
+def evaluate_retrieval(root: Path, cases_file: Path) -> dict[str, object]:
+    try:
+        payload = json.loads(read_utf8(cases_file))
+    except (json.JSONDecodeError, OSError) as exc:
+        raise HarborError(f"Unable to read retrieval cases: {cases_file}: {exc}") from exc
+    cases = payload.get("cases") if isinstance(payload, dict) else None
+    if not isinstance(cases, list) or not cases:
+        raise HarborError("Retrieval evaluation requires a non-empty 'cases' array.")
+
+    results: list[dict[str, object]] = []
+    top1_hits = 0
+    top3_hits = 0
+    reciprocal_rank_total = 0.0
+    for case in cases:
+        if not isinstance(case, dict):
+            raise HarborError("Each retrieval case must be an object.")
+        case_id = str(case.get("id", "")).strip()
+        keywords = case.get("keywords")
+        expected = str(case.get("expected_path", "")).strip().replace("\\", "/")
+        if not case_id or not isinstance(keywords, list) or not keywords or not expected:
+            raise HarborError("Each retrieval case requires id, keywords, and expected_path.")
+        report = recall_memory(root, [str(value) for value in keywords], top_k=5)
+        returned = [str(item["path"]) for item in report["results"]]
+        rank = returned.index(expected) + 1 if expected in returned else 0
+        top1 = rank == 1
+        top3 = 0 < rank <= 3
+        top1_hits += int(top1)
+        top3_hits += int(top3)
+        reciprocal_rank_total += 1 / rank if rank else 0
+        results.append(
+            {
+                "id": case_id,
+                "expected_path": expected,
+                "returned_paths": returned,
+                "rank": rank,
+                "top1": top1,
+                "top3": top3,
+            }
+        )
+
+    total = len(results)
+    metrics = {
+        "cases": total,
+        "top1_accuracy": round(top1_hits / total, 4),
+        "top3_recall": round(top3_hits / total, 4),
+        "mean_reciprocal_rank": round(reciprocal_rank_total / total, 4),
+    }
+    passed = metrics["top1_accuracy"] >= 0.75 and metrics["top3_recall"] == 1.0
+    return {
+        "schema_version": 1,
+        "score_kind": "retrieval_regression",
+        "passed": passed,
+        "thresholds": {"top1_accuracy": 0.75, "top3_recall": 1.0},
+        "metrics": metrics,
+        "cases": results,
+    }
 
 
 def run_git(root: Path, arguments: Sequence[str], *, check: bool = True) -> subprocess.CompletedProcess[str]:
@@ -374,10 +661,18 @@ def run_git(root: Path, arguments: Sequence[str], *, check: bool = True) -> subp
     return process
 
 
-def synchronize(root: Path, message: str, remote: str, branch: str, no_push: bool, skip_verify: bool) -> None:
+def synchronize(
+    root: Path,
+    message: str,
+    remote: str,
+    branch: str,
+    no_push: bool,
+    skip_verify: bool,
+    profile: str = "public",
+) -> None:
     root = root.expanduser().resolve()
     if not skip_verify:
-        findings, metrics = verify_repository(root)
+        findings, metrics = verify_repository(root, public_template=profile == "public")
         if findings:
             raise HarborError("Verification failed before sync:\n- " + "\n- ".join(findings))
         print(
@@ -418,6 +713,31 @@ def build_parser() -> argparse.ArgumentParser:
 
     verify = subparsers.add_parser("verify", help="Verify structure and public-safety boundaries")
     verify.add_argument("--vault", type=Path, default=REPO_ROOT)
+    verify.add_argument("--profile", choices=("public", "private"), default="public")
+    verify.add_argument("--json", action="store_true", dest="as_json")
+
+    recall = subparsers.add_parser("recall", help="Rank task-relevant memory without a database")
+    recall.add_argument("keywords", nargs="+")
+    recall.add_argument("--vault", type=Path, default=REPO_ROOT)
+    recall.add_argument("--top-k", type=int, default=5)
+    recall.add_argument("--include-history", action="store_true")
+    recall.add_argument("--json", action="store_true", dest="as_json")
+
+    capture = subparsers.add_parser("capture", help="Create a reviewable candidate memory")
+    capture.add_argument("--title", required=True)
+    capture.add_argument("--kind", choices=tuple(CAPTURE_DESTINATIONS), required=True)
+    capture_input = capture.add_mutually_exclusive_group(required=True)
+    capture_input.add_argument("--content")
+    capture_input.add_argument("--stdin", action="store_true")
+    capture.add_argument("--source", default="agent-session")
+    capture.add_argument("--sensitivity", choices=("public", "internal", "sensitive"), default="internal")
+    capture.add_argument("--vault", type=Path, default=REPO_ROOT)
+    capture.add_argument("--dry-run", action="store_true")
+
+    evaluate = subparsers.add_parser("evaluate", help="Run reproducible retrieval regression cases")
+    evaluate.add_argument("--vault", type=Path, default=REPO_ROOT)
+    evaluate.add_argument("--cases", type=Path, default=REPO_ROOT / "evals" / "retrieval-cases.json")
+    evaluate.add_argument("--json", action="store_true", dest="as_json")
 
     for command in ("install", "uninstall"):
         bridge = subparsers.add_parser(command, help=f"{command.title()} global agent bridges")
@@ -434,6 +754,7 @@ def build_parser() -> argparse.ArgumentParser:
     sync.add_argument("--branch", default="main")
     sync.add_argument("--no-push", action="store_true")
     sync.add_argument("--skip-verify", action="store_true")
+    sync.add_argument("--profile", choices=("public", "private"), default="public")
     return parser
 
 
@@ -442,7 +763,10 @@ def main(argv: Sequence[str] | None = None) -> int:
     args = build_parser().parse_args(argv)
     try:
         if args.command == "verify":
-            findings, metrics = verify_repository(args.vault)
+            findings, metrics = verify_repository(args.vault, public_template=args.profile == "public")
+            if args.as_json:
+                print(json.dumps({"schema_version": 1, "passed": not findings, "profile": args.profile, "metrics": metrics, "findings": findings}, ensure_ascii=False, indent=2))
+                return 1 if findings else 0
             if findings:
                 print("VERIFY FAILED", file=sys.stderr)
                 for finding in findings:
@@ -453,6 +777,50 @@ def main(argv: Sequence[str] | None = None) -> int:
                 f"{metrics['knowledge_pages']} knowledge pages."
             )
             return 0
+
+        if args.command == "recall":
+            report = recall_memory(
+                args.vault,
+                args.keywords,
+                top_k=args.top_k,
+                include_history=args.include_history,
+            )
+            if args.as_json:
+                print(json.dumps(report, ensure_ascii=False, indent=2))
+            else:
+                for index, item in enumerate(report["results"], 1):
+                    snippet = item["snippet"] or "[snippet withheld]"
+                    print(f"{index}. {item['path']} (score={item['score']})\n   {snippet}")
+            return 0
+
+        if args.command == "capture":
+            content = sys.stdin.read() if args.stdin else args.content
+            target, rendered = capture_memory(
+                args.vault,
+                title=args.title,
+                kind=args.kind,
+                content=content,
+                source=args.source,
+                sensitivity=args.sensitivity,
+                dry_run=args.dry_run,
+            )
+            print(f"CAPTURE {'PREVIEW' if args.dry_run else 'CREATED'}: {target}")
+            if args.dry_run:
+                print(rendered)
+            return 0
+
+        if args.command == "evaluate":
+            report = evaluate_retrieval(args.vault, args.cases)
+            if args.as_json:
+                print(json.dumps(report, ensure_ascii=False, indent=2))
+            else:
+                metrics = report["metrics"]
+                print(
+                    f"RETRIEVAL {'PASS' if report['passed'] else 'FAIL'}: "
+                    f"top1={metrics['top1_accuracy']:.1%}, top3={metrics['top3_recall']:.1%}, "
+                    f"MRR={metrics['mean_reciprocal_rank']:.4f}, cases={metrics['cases']}"
+                )
+            return 0 if report["passed"] else 1
 
         if args.command in {"install", "uninstall"}:
             explicit_home = args.home is not None
@@ -477,6 +845,7 @@ def main(argv: Sequence[str] | None = None) -> int:
             args.branch,
             args.no_push,
             args.skip_verify,
+            args.profile,
         )
         return 0
     except HarborError as exc:

@@ -2,7 +2,7 @@
 type: index
 scope: memory-harbor
 status: active
-updated: 2026-07-14
+updated: 2026-07-15
 tags:
   - navigation
 ---
@@ -15,6 +15,7 @@ tags:
 - [[agent/active-context]] - facts that affect the next session.
 - [[TODO]] - concrete next actions.
 - [[agent/open-loops]] - unresolved questions.
+- [[agent/inbox/README]] - review boundary for captured candidates.
 
 ## Memory lanes
 
@@ -29,6 +30,8 @@ tags:
 ## Maintenance
 
 - [[docs/ARCHITECTURE]] - information flow and boundaries.
+- [[docs/CAPABILITIES]] - implemented capability and evidence matrix.
+- [[docs/AI-EVALUATION]] - reproducible evaluation protocol for repository-reading agents.
 - [[docs/CUSTOMIZATION]] - replacing the synthetic examples.
 - [[docs/SECURITY-MODEL]] - local and public-data boundaries.
 - [[raw/README]] - local evidence quarantine.

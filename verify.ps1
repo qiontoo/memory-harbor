@@ -1,7 +1,8 @@
 [CmdletBinding()]
-param([string]$VaultPath = $PSScriptRoot)
+param([string]$VaultPath)
 
 $ErrorActionPreference = 'Stop'
+if ([string]::IsNullOrWhiteSpace($VaultPath)) { $VaultPath = $PSScriptRoot }
 $python = Get-Command python -ErrorAction SilentlyContinue
 $prefix = @()
 if (-not $python) {

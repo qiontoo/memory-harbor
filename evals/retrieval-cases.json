@@ -1,0 +1,45 @@
+{
+  "schema_version": 1,
+  "cases": [
+    {
+      "id": "release-safety",
+      "keywords": ["release", "tag", "rollback"],
+      "expected_path": "notes/verified-release-runbook.md"
+    },
+    {
+      "id": "markdown-source-of-truth",
+      "keywords": ["source of truth", "portable", "diffable"],
+      "expected_path": "agent/decisions.md"
+    },
+    {
+      "id": "startup-context-noise",
+      "keywords": ["entire vault", "startup", "noise"],
+      "expected_path": "agent/mistakes.md"
+    },
+    {
+      "id": "live-state-verification",
+      "keywords": ["service state", "live health", "verification"],
+      "expected_path": "agent/mistakes.md"
+    },
+    {
+      "id": "packaging-open-question",
+      "keywords": ["single-file executable", "Python package", "unresolved"],
+      "expected_path": "agent/open-loops.md"
+    },
+    {
+      "id": "demo-project-state",
+      "keywords": ["Harbor Demo", "third-party runtime", "next milestone"],
+      "expected_path": "projects/harbor-demo.md"
+    },
+    {
+      "id": "collaboration-evidence",
+      "keywords": ["outcome", "evidence", "tradeoffs"],
+      "expected_path": "people/collaboration-preferences.md"
+    },
+    {
+      "id": "release-current-context",
+      "keywords": ["release work", "tests before tag", "current facts"],
+      "expected_path": "agent/active-context.md"
+    }
+  ]
+}

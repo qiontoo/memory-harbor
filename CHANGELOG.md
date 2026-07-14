@@ -6,6 +6,19 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+### Added
+
+- Dependency-free ranked `recall` with JSON output, history isolation, and sensitive snippet suppression.
+- Reproducible `evaluate` command with Top-1, Top-3, and MRR retrieval metrics.
+- Secret-scanned, atomic `capture` into a reviewable candidate-memory inbox.
+- Public-template and customized-private-vault verification profiles.
+- Machine-readable project manifest, `llms.txt`, capability evidence matrix, and reproducible AI evaluation guide.
+
+### Changed
+
+- Repositioned the project around its executable memory control loop instead of presenting it as a folder template.
+- Agent bridges now instruct task recall and review-first session capture.
+
 ## [1.0.0] - 2026-07-14
 
 ### Added
