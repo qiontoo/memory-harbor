@@ -47,7 +47,7 @@ class BridgeTests(unittest.TestCase):
         for target in harbor.resolve_targets(self.home, True).values():
             content = target.read_text(encoding="utf-8")
             self.assertIn(harbor.START_MARKER, content)
-            self.assertIn(str(self.vault / "AGENTS.md"), content)
+            self.assertIn(str(self.vault.resolve() / "AGENTS.md"), content)
 
     def test_existing_content_is_preserved_and_backed_up(self) -> None:
         target = self.home / ".codex" / "AGENTS.md"
@@ -86,7 +86,7 @@ class BridgeTests(unittest.TestCase):
         alternate = self.root / "codex-profile"
         with mock.patch.dict(os.environ, {"CODEX_HOME": str(alternate)}):
             targets = harbor.resolve_targets(self.home, False)
-        self.assertEqual(alternate / "AGENTS.md", targets["codex"])
+        self.assertEqual(alternate.resolve() / "AGENTS.md", targets["codex"])
 
 
 class VerificationTests(unittest.TestCase):
