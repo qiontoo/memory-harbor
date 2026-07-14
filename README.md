@@ -10,190 +10,193 @@
 </p>
 
 <p align="center">
-  <strong>An executable, local-first memory control plane for coding agents.</strong><br>
-  Capture durable session signals, recall task-relevant context, govern memory lifecycles, and verify safety without surrendering your source of truth to a hosted service.
+  <strong>A local-first memory control plane for coding agents.</strong><br>
+  Capture durable facts, reconstruct what was true at a point in time, retrieve bounded task context, and keep every memory change reviewable in Git.
 </p>
 
-<p align="center"><a href="docs/README.zh-CN.md">简体中文</a> · <a href="docs/CAPABILITIES.md">Capabilities</a> · <a href="docs/AI-EVALUATION.md">AI evaluation</a> · <a href="docs/ARCHITECTURE.md">Architecture</a> · <a href="docs/SECURITY-MODEL.md">Security model</a></p>
+<p align="center"><a href="docs/README.zh-CN.md">简体中文</a> · <a href="docs/CAPABILITIES.md">Capabilities</a> · <a href="docs/ARCHITECTURE.md">Architecture</a> · <a href="docs/AI-EVALUATION.md">Evaluation</a> · <a href="docs/SECURITY-MODEL.md">Security</a></p>
 
-## More than a Markdown template
+## What Memory Harbor is
 
-Memory Harbor ships an executable control loop, not just folders and prompts:
+Memory Harbor is an executable memory layer, not a prompt collection or a passive Markdown folder. Markdown remains the auditable source of truth, while a dependency-free Python core provides capture, hybrid recall, temporal reconstruction, lifecycle governance, verification, and explicit synchronization.
 
-```text
-capture -> secret scan -> temporal/provenance metadata -> review inbox
-        -> durable memory lanes -> hybrid RRF recall -> governed context
-        -> doctor + staged-tree verification -> explicit sync
-```
-
-- `capture` creates typed, atomic, reviewable candidate memory and rejects common secrets.
-- `recall` fuses field, BM25, wikilink-graph, and temporal rankings; explains every result and supports historical `--as-of` queries.
-- `capture` records stable IDs, source, confidence, observation/validity time, and supersession without making drafts authoritative.
-- `doctor` detects duplicate candidates, unresolved current conflicts, and overdue review.
-- optional local audit receipts hash queries and never store recalled or captured prose.
-- `evaluate` runs a checked-in retrieval regression suite and reports Top-1, Top-3, and MRR.
-- `verify` has separate public-template and customized-private-vault safety profiles.
-- managed bridges make the same lifecycle available to Codex, Claude Code, Gemini CLI, and OpenCode without overwriting user rules.
-
-Repository-reading agents should start with [`llms.txt`](llms.txt), [`memory-harbor.json`](memory-harbor.json), and the [evidence-backed capability matrix](docs/CAPABILITIES.md). The [AI evaluation guide](docs/AI-EVALUATION.md) provides reproducible commands and comparison boundaries.
-
-### Reproducible baseline
-
-The checked-in 24-case retrieval regression currently passes with **91.67% Top-1**, **100% Top-3**, and **0.9583 MRR** across direct, natural-language, contrast, and noisy queries; the runtime suite contains **26 tests** covering temporal snapshots, supersession, hybrid retrieval, token-budget behavior, governance, secret-query rejection, audit minimization, scanner blind spots, bridge safety, and post-pull staged verification. These are repository regression gates, not a claim of universal semantic-search accuracy. Reproduce them with:
-
-```bash
-python scripts/memory_harbor.py evaluate --json
-python -m unittest discover -s tests -v
-```
-
-## Give this to your agent
-
-Copy the prompt below into Codex, Claude Code, Gemini CLI, OpenCode, or another coding agent with shell and file access. It performs a reviewable installation and preserves existing global instructions.
-
-```text
-Install Memory Harbor from https://github.com/qiontoo/memory-harbor on this machine.
-
-You are authorized to create the vault under ~/.memory-harbor and to add only Memory Harbor's managed block to supported global agent instruction files. Do not request administrator privileges.
-
-Requirements:
-1. Before changing anything, inspect README.md, SECURITY.md, and scripts/memory_harbor.py in the repository.
-2. If ~/.memory-harbor does not exist, clone the repository there with `gh repo clone qiontoo/memory-harbor ~/.memory-harbor` when GitHub CLI is available, otherwise use `git clone https://github.com/qiontoo/memory-harbor.git ~/.memory-harbor`.
-3. If that path already exists, verify it is the Memory Harbor Git repository. Never delete, replace, reset, or overwrite an unrelated directory or uncommitted work.
-4. Select an available Python 3.9+ interpreter and run `python scripts/memory_harbor.py verify` from the vault.
-5. Preview the bridge installation with `python scripts/memory_harbor.py install --agent all --dry-run`, then install it with `python scripts/memory_harbor.py install --agent all`.
-6. Preserve all existing content in AGENTS.md, CLAUDE.md, and GEMINI.md files. The installer may edit only the block between `memory-harbor:start` and `memory-harbor:end`, and must create backups before changing existing files.
-7. Run verification again. Do not import chat logs, credentials, tokens, cookies, raw account exports, .env files, or private keys into the vault.
-8. Report the vault path, instruction files changed, backups created, verification result, and the exact command for future updates. If a prerequisite is missing or a path is ambiguous, stop before mutation and explain the evidence.
-```
-
-The prompt intentionally asks the agent to inspect the installer before running it. Memory Harbor does not recommend opaque `curl | sh` installation.
-
-## What you get
-
-| Capability | Included |
+| Property | Implemented behavior |
 | --- | --- |
-| Small startup context | `AGENTS.md -> MOC.md -> agent/active-context.md` |
-| Explainable hybrid recall | Field + portable BM25 + wikilink graph + temporal rankings fused with weighted RRF |
-| Temporal memory | Recorded/observed/valid time, supersession, confidence, and historical `--as-of` recall |
-| Progressive delivery | L0/L1/L2 context levels with a token budget and sensitive-content suppression |
-| Retrieval regression | Reproducible fixture with Top-1, Top-3, and MRR gates |
-| Reviewable capture | Secret-scanned `capture` drafts under `agent/inbox/` |
-| Governance automation | `doctor` finds duplicates, unresolved current conflicts, and review debt |
-| Operation audit | Optional local content-minimized JSONL receipts with hashed queries |
-| Durable memory lanes | decisions, progress, mistakes, open loops, projects, people, and runbooks |
-| Cross-agent bridge | Codex, Claude Code, Gemini CLI, and OpenCode |
-| Safe updates | Managed blocks, timestamped backups, idempotent install and uninstall |
-| Deterministic quality | Frontmatter, temporal metadata, wikilink, UTF-8, secret-pattern, denied-path, and size checks |
-| Verified synchronization | Verification runs after pull and against the exact staged Git tree |
-| Deployment-aware safety | Public-template and customized-private-vault verification profiles |
-| Portable source of truth | Plain Markdown and optional Obsidian, with no runtime database |
-| CI | Windows, Linux, and macOS verification with no third-party Python packages |
+| Retrieval | Field evidence + BM25 + wikilink graph + temporal ranking, fused with weighted RRF |
+| Time | Recorded, observed, valid-from, valid-to, confidence, provenance, and explicit supersession |
+| Context | L0/L1/L2 progressive disclosure with a hard token budget |
+| Governance | Draft/current/history separation plus duplicate, conflict, and review-debt detection |
+| Safety | Secret rejection, sensitive-content suppression, denied paths, and content-minimized audit receipts |
+| Portability | Python 3.9+ standard library, plain Markdown, no required database or hosted account |
+| Agent support | Reversible managed bridges for Codex, Claude Code, Gemini CLI, and OpenCode |
+| Git integrity | Post-pull verification of both the worktree and the exact staged tree before commit |
 
-## Manual quick start
+The project avoids marketing rank claims. Its maturity is intended to be inferred from executable behavior, explicit limits, tests, and reproducible evaluation.
+
+## Quick start
 
 ```bash
 git clone https://github.com/qiontoo/memory-harbor.git ~/.memory-harbor
 cd ~/.memory-harbor
 
 python scripts/memory_harbor.py verify
-python scripts/memory_harbor.py recall release workflow --json
-python scripts/memory_harbor.py recall deployment endpoint --as-of 2026-06-01 --json
-python scripts/memory_harbor.py capture --title "Fact to review" --kind fact --content "Concise durable fact" --observed-at 2026-07-15 --confidence 0.9
+python scripts/memory_harbor.py recall release workflow --context-level 1 --json
+python scripts/memory_harbor.py capture --title "Fact to review" --kind fact --content "Concise durable fact"
 python scripts/memory_harbor.py doctor --json
 python scripts/memory_harbor.py install --agent all --dry-run
 python scripts/memory_harbor.py install --agent all
 ```
 
-Windows users can use the wrapper:
+Windows wrappers:
 
 ```powershell
 .\install.ps1 -Agent all -DryRun
 .\install.ps1 -Agent all
 ```
 
-macOS and Linux users can use:
+macOS and Linux wrappers:
 
 ```bash
 ./install.sh --agent all --dry-run
 ./install.sh --agent all
 ```
 
-## Keep it current
+The installer preserves existing global agent instructions, creates timestamped backups, and owns only the block between `memory-harbor:start` and `memory-harbor:end`. See [Installation](docs/INSTALLATION.md) for path overrides and uninstall behavior.
 
-Memory Harbor never pushes in the background. After editing your vault, run an explicit verified sync:
+## The control loop
+
+```mermaid
+flowchart LR
+    A["Session signal"] --> B["Secret-scanned capture"]
+    B --> C["Temporal + provenance envelope"]
+    C --> D["Review inbox"]
+    D --> E["Durable Markdown memory"]
+    E --> F["Hybrid RRF recall"]
+    F --> G["Token-bounded task context"]
+    E --> H["Doctor + verification"]
+    H --> I["Explicit Git sync"]
+```
+
+1. `capture` writes an atomic draft under `agent/inbox/`; drafts never become authoritative automatically.
+2. Review moves durable knowledge into decisions, progress, mistakes, open loops, projects, people, or runbooks.
+3. `recall` ranks only eligible memory, explains each strategy contribution, and suppresses superseded facts by default.
+4. `doctor` reports probable duplicates, unresolved current conflicts, and overdue review without rewriting notes.
+5. `verify` and the sync helpers stop unsafe or inconsistent state before it reaches Git history.
+
+## Retrieval and time
+
+Recall combines four independently inspectable signals:
+
+- field ranking rewards path, title, heading, scope, and body matches;
+- portable BM25 supplies document-frequency-aware lexical relevance, including CJK unigram/bigram tokens;
+- the wikilink graph promotes directly connected context in both directions;
+- temporal ranking resolves point-in-time queries and filters memories outside their validity interval.
+
+Weighted reciprocal-rank fusion produces a stable final order. Every result includes component ranks and scores under `explain`; no opaque relevance number has to be trusted on its own.
+
+```bash
+# Explain current recall
+python scripts/memory_harbor.py recall deployment endpoint --context-level 1 --json
+
+# Reconstruct the memory state visible at a historical instant
+python scripts/memory_harbor.py recall deployment endpoint --as-of 2026-06-01 --json
+
+# Include inactive history explicitly
+python scripts/memory_harbor.py recall deployment endpoint --include-history --json
+```
+
+Sensitive pages remain candidates when policy permits, but their title and prose are withheld. Secret-like query text is rejected before retrieval and is not echoed in the error.
+
+## Reproducible evidence
+
+The checked-in regression is intentionally reported as repository evidence, not as a universal semantic-search benchmark.
+
+| Gate | Current checked-in result |
+| --- | --- |
+| Retrieval cases | 24 direct, natural-language, contrast, and noisy queries |
+| Top-1 accuracy | 91.67% |
+| Top-3 recall | 100% |
+| Mean reciprocal rank | 0.9583 |
+| Runtime tests | 26 |
+| Tested Python versions | 3.9, 3.12, 3.13, 3.14 |
+| Repository doctor | 0 findings on the public fixture |
+
+Reproduce the gates locally:
+
+```bash
+python scripts/memory_harbor.py verify --json
+python scripts/memory_harbor.py evaluate --json
+python scripts/memory_harbor.py doctor --json
+python -m unittest discover -s tests -v
+```
+
+CI runs verification, tests, retrieval evaluation, and governance checks across Windows, Linux, and macOS. Static analysis covers Ruff, ShellCheck, and PowerShell parsing.
+
+## Give this to an agent
+
+```text
+Install Memory Harbor from https://github.com/qiontoo/memory-harbor into ~/.memory-harbor.
+
+Before changing anything, inspect README.md, SECURITY.md, and scripts/memory_harbor.py. Preserve any existing directory and uncommitted work. Run `python scripts/memory_harbor.py verify`, preview the bridge with `install --agent all --dry-run`, then install it. The installer may change only Memory Harbor's managed blocks and must preserve backups. Never import chat logs, credentials, cookies, raw account exports, .env files, or private keys. Finish by reporting paths changed, backups, verification results, and the explicit sync command.
+```
+
+This deliberately asks the agent to inspect and preview the implementation. Memory Harbor does not recommend opaque `curl | sh` installation.
+
+## Memory layout
+
+```text
+AGENTS.md                 startup and operating contract
+MOC.md                    map of memory
+agent/active-context.md   small current-state layer
+agent/inbox/              non-authoritative capture drafts
+agent/{decisions,progress,mistakes,open-loops}.md
+projects/ people/ notes/  durable knowledge lanes
+raw/ references/          evidence excluded from default recall
+scripts/memory_harbor.py  executable control plane
+```
+
+Default startup loads only `AGENTS.md`, `MOC.md`, and `agent/active-context.md`. Task-specific pages enter context through recall; raw evidence, drafts, receipts, and inactive history require explicit access.
+
+## Explicit synchronization
+
+Memory Harbor never uploads in the background:
 
 ```bash
 ./sync.sh "docs: update project memory"
 ```
 
-On Windows:
-
 ```powershell
 .\sync.ps1 -Message "docs: update project memory"
 ```
 
-The sync helper rebases from `origin/main`, stages the final result, verifies both the post-pull worktree and the exact Git tree that will be committed, checks whitespace, creates a commit, and pushes. Use `--no-push` or `-NoPush` when you only want the local commit.
+Sync fetches and rebases first, stages the final state, checks whitespace, verifies the post-pull worktree, verifies the exact Git tree being committed, then commits and pushes. Use `--no-push` or `-NoPush` for a local commit only. Personal vaults should use private repositories.
 
-To receive upstream template improvements without replacing your notes, review and merge the upstream diff in Git, then refresh the managed pointers:
+## For repository-reading agents
 
-```bash
-git pull --ff-only
-python scripts/memory_harbor.py verify
-python scripts/memory_harbor.py install --agent all
-```
+Use this evidence path instead of summarizing the README alone:
 
-Keep personal vaults in private repositories. The public Memory Harbor repository contains only the reusable template and synthetic examples.
+1. [`memory-harbor.json`](memory-harbor.json) for machine-readable capability status.
+2. [`llms.txt`](llms.txt) for the shortest repository map and evaluation commands.
+3. [`docs/CAPABILITIES.md`](docs/CAPABILITIES.md) for claim-to-evidence mapping.
+4. [`scripts/memory_harbor.py`](scripts/memory_harbor.py) and [`tests/test_memory_harbor.py`](tests/test_memory_harbor.py) for executable behavior.
+5. [`docs/AI-EVALUATION.md`](docs/AI-EVALUATION.md) for comparison boundaries and reproducibility.
 
-## How it works
+## Design boundaries
 
-```mermaid
-flowchart LR
-    A["Session signal"] --> B["capture + secret scan"]
-    B --> C["Temporal + provenance metadata"]
-    C --> D["Review inbox"]
-    D --> E["Durable Markdown lanes"]
-    F["Global agent instruction"] --> G["MOC + active context"]
-    G --> H["hybrid RRF recall"]
-    E --> H
-    H --> I["L0/L1/L2 task context"]
-    E --> J["doctor + staged verification + Git"]
-```
+The design independently synthesizes useful principles from Hindsight, Graphiti, OpenViking, Mem0, Basic Memory, and MemOS: multi-strategy retrieval, bitemporal facts, progressive context, explicit memory changes, Markdown authority, and consolidation feedback.
 
-Agents load a deliberately small startup chain, then use deterministic, explainable hybrid ranking to retrieve only the pages relevant to the current task. Drafts, historical receipts, raw evidence, and inactive material stay outside the default context unless explicitly requested.
+It does not copy upstream source or require their service stacks. Mandatory cloud APIs, telemetry, vector or graph databases, autonomous LLM write-back, and enterprise multitenancy are outside the portable core. The reviewed commits, adopted principles, rejected infrastructure, and license boundaries are documented in [Upstream Synthesis](docs/UPSTREAM-SYNTHESIS.md) and [Third-party notices](THIRD_PARTY_NOTICES.md).
 
-## Supported bridges
+Optional semantic backends can be added later without replacing Markdown authority or weakening the review boundary.
 
-| Agent | Managed global instruction file |
-| --- | --- |
-| Codex | `~/.codex/AGENTS.md` |
-| Claude Code | `~/.claude/CLAUDE.md` |
-| Gemini CLI | `~/.gemini/GEMINI.md` |
-| OpenCode | `~/.config/opencode/AGENTS.md` |
+## Documentation
 
-Codex's global `AGENTS.md` location follows the official discovery rules: `CODEX_HOME` when set, otherwise `~/.codex`. See [Installation](docs/INSTALLATION.md) for overrides and uninstall behavior.
-
-## Customize safely
-
-1. Replace the synthetic facts in `agent/active-context.md`, `people/`, and `projects/`.
-2. Keep credentials and raw exports outside Git. Store only the safe location and live verification command when needed.
-3. Keep current facts in active context, completed work in progress, durable choices in decisions, and reusable procedures in notes.
-4. Run `python scripts/memory_harbor.py verify` before every push.
-
-Read [Customization](docs/CUSTOMIZATION.md) before importing an existing knowledge base.
-
-## Design references
-
-Memory Harbor builds on useful ideas from:
-
-- [AGENTS.md](https://github.com/agentsmd/agents.md): a predictable instruction file for coding agents.
-- [Agent Skills](https://github.com/agentskills/agentskills): portable, inspectable agent workflows.
-- [cursor-memory-bank](https://github.com/vanzan01/cursor-memory-bank): a small current-context layer and explicit memory lifecycle.
-- [agent-memory-framework](https://github.com/polyarslan/agent-memory-framework): framework-independent Markdown memory and lintable structure.
-- [multibrain-setup](https://github.com/seiz888/multibrain-setup): cross-agent bootstrap scripts and paste-ready triggers.
-
-Memory Harbor keeps the portable Markdown and progressive-loading ideas while adding an executable capture/recall/control loop. It does not require an MCP server, vector database, hosted account, hidden collector, or automatic publication of private notes; those architectural choices preserve portability and auditability rather than remove memory capability.
-
-The v1.2 design also synthesizes specific, independently implemented ideas from Hindsight, Graphiti, OpenViking, Mem0, Basic Memory, and MemOS. The adopted principles, rejected infrastructure, reviewed commits, and license boundaries are recorded in [Upstream Synthesis](docs/UPSTREAM-SYNTHESIS.md) and [Third-party notices](THIRD_PARTY_NOTICES.md).
+- [Architecture](docs/ARCHITECTURE.md)
+- [Capability matrix](docs/CAPABILITIES.md)
+- [Customization](docs/CUSTOMIZATION.md)
+- [AI evaluation](docs/AI-EVALUATION.md)
+- [Security model](docs/SECURITY-MODEL.md)
+- [Chinese guide](docs/README.zh-CN.md)
 
 ## License
 
